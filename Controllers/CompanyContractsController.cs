@@ -33,7 +33,9 @@ public class CompanyContractsController : Controller
         }
 
         var companycontract = await _context.CompanyContracts
+            .Include(c => c.Company)
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (companycontract == null)
         {
             return NotFound();
@@ -51,19 +53,21 @@ public class CompanyContractsController : Controller
     }
 
     // POST: COMPANYCONTRACTS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Supervisor")]
-    public async Task<IActionResult> Create([Bind("Id,ContractNumber,StartDate,EndDate,ContractValue,Status,CompanyId,Company")] CompanyContract companycontract)
+    public async Task<IActionResult> Create(
+        [Bind("ContractNumber,StartDate,EndDate,ContractValue,Status,CompanyId")]
+        CompanyContract companycontract)
     {
         if (ModelState.IsValid)
         {
             _context.Add(companycontract);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         PopulateCompanies(companycontract.CompanyId);
         return View(companycontract);
     }
@@ -78,50 +82,53 @@ public class CompanyContractsController : Controller
         }
 
         var companycontract = await _context.CompanyContracts.FindAsync(id);
+
         if (companycontract == null)
         {
             return NotFound();
         }
+
         PopulateCompanies(companycontract.CompanyId);
         return View(companycontract);
-
     }
 
     // POST: COMPANYCONTRACTS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [Authorize(Roles = "Supervisor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,ContractNumber,StartDate,EndDate,ContractValue,Status,CompanyId,Company")] CompanyContract companycontract)
+    public async Task<IActionResult> Edit(
+        int? id,
+        [Bind("ContractNumber,StartDate,EndDate,ContractValue,Status,CompanyId")]
+        CompanyContract submittedContract)
     {
-        if (id != companycontract.Id)
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var companycontract = await _context.CompanyContracts.FindAsync(id);
+
+        if (companycontract == null)
         {
             return NotFound();
         }
 
         if (ModelState.IsValid)
         {
-            try
-            {
-                _context.Update(companycontract);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!CompanyContractExists(companycontract.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            companycontract.ContractNumber = submittedContract.ContractNumber;
+            companycontract.StartDate = submittedContract.StartDate;
+            companycontract.EndDate = submittedContract.EndDate;
+            companycontract.ContractValue = submittedContract.ContractValue;
+            companycontract.Status = submittedContract.Status;
+            companycontract.CompanyId = submittedContract.CompanyId;
+
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
-        PopulateCompanies(companycontract.CompanyId);
-        return View(companycontract);
+
+        PopulateCompanies(submittedContract.CompanyId);
+        return View(submittedContract);
     }
 
     // GET: COMPANYCONTRACTS/Delete/5
@@ -135,6 +142,7 @@ public class CompanyContractsController : Controller
 
         var companycontract = await _context.CompanyContracts
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (companycontract == null)
         {
             return NotFound();
@@ -150,19 +158,16 @@ public class CompanyContractsController : Controller
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var companycontract = await _context.CompanyContracts.FindAsync(id);
+
         if (companycontract != null)
         {
             _context.CompanyContracts.Remove(companycontract);
+            await _context.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
     }
 
-    private bool CompanyContractExists(int? id)
-    {
-        return _context.CompanyContracts.Any(e => e.Id == id);
-    }
     private void PopulateCompanies(int? selectedCompanyId = null)
     {
         ViewData["CompanyId"] = new SelectList(
