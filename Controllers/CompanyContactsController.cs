@@ -6,7 +6,7 @@ using SSD_LAB1.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
-[Authorize(Roles ="Supervisor,Employee")]
+[Authorize(Roles = "Supervisor,Employee")]
 public class CompanyContactsController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -33,8 +33,9 @@ public class CompanyContactsController : Controller
         }
 
         var companycontact = await _context.CompanyContacts
-             .Include(m => m.Company)
+            .Include(c => c.Company)
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (companycontact == null)
         {
             return NotFound();
@@ -52,19 +53,21 @@ public class CompanyContactsController : Controller
     }
 
     // POST: COMPANYCONTACTS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
     [Authorize(Roles = "Supervisor")]
-    public async Task<IActionResult> Create([Bind("Id,FirstName,LastName,JobTitle,Email,PhoneNumber,CompanyId,Company")] CompanyContact companycontact)
+    public async Task<IActionResult> Create(
+        [Bind("FirstName,LastName,JobTitle,Email,PhoneNumber,CompanyId")]
+        CompanyContact companycontact)
     {
         if (ModelState.IsValid)
         {
             _context.Add(companycontact);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         PopulateCompanies(companycontact.CompanyId);
         return View(companycontact);
     }
@@ -79,49 +82,53 @@ public class CompanyContactsController : Controller
         }
 
         var companycontact = await _context.CompanyContacts.FindAsync(id);
+
         if (companycontact == null)
         {
             return NotFound();
         }
+
         PopulateCompanies(companycontact.CompanyId);
         return View(companycontact);
     }
 
     // POST: COMPANYCONTACTS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [Authorize(Roles = "Supervisor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,FirstName,LastName,JobTitle,Email,PhoneNumber,CompanyId,Company")] CompanyContact companycontact)
+    public async Task<IActionResult> Edit(
+        int? id,
+        [Bind("FirstName,LastName,JobTitle,Email,PhoneNumber,CompanyId")]
+        CompanyContact submittedContact)
     {
-        if (id != companycontact.Id)
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var companycontact = await _context.CompanyContacts.FindAsync(id);
+
+        if (companycontact == null)
         {
             return NotFound();
         }
 
         if (ModelState.IsValid)
         {
-            try
-            {
-                _context.Update(companycontact);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!CompanyContactExists(companycontact.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            companycontact.FirstName = submittedContact.FirstName;
+            companycontact.LastName = submittedContact.LastName;
+            companycontact.JobTitle = submittedContact.JobTitle;
+            companycontact.Email = submittedContact.Email;
+            companycontact.PhoneNumber = submittedContact.PhoneNumber;
+            companycontact.CompanyId = submittedContact.CompanyId;
+
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
-        PopulateCompanies(companycontact.CompanyId);
-        return View(companycontact);
+
+        PopulateCompanies(submittedContact.CompanyId);
+        return View(submittedContact);
     }
 
     // GET: COMPANYCONTACTS/Delete/5
@@ -134,7 +141,9 @@ public class CompanyContactsController : Controller
         }
 
         var companycontact = await _context.CompanyContacts
+            .Include(c => c.Company)
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (companycontact == null)
         {
             return NotFound();
@@ -150,18 +159,14 @@ public class CompanyContactsController : Controller
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var companycontact = await _context.CompanyContacts.FindAsync(id);
+
         if (companycontact != null)
         {
             _context.CompanyContacts.Remove(companycontact);
+            await _context.SaveChangesAsync();
         }
 
-        await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
-    }
-
-    private bool CompanyContactExists(int? id)
-    {
-        return _context.CompanyContacts.Any(e => e.Id == id);
     }
 
     private void PopulateCompanies(int? selectedCompanyId = null)
