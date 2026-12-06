@@ -24,13 +24,19 @@ namespace SSD_LAB1
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-            // Configure Identity and user roles
+
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
             {
                 options.SignIn.RequireConfirmedAccount = true;
+
+                // Account lockout settings
+                options.Lockout.AllowedForNewUsers = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
+
 
             var app = builder.Build();
 
