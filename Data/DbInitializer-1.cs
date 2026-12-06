@@ -1,26 +1,16 @@
 ﻿
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using System;
-using System.Linq;
-using System.Threading.Tasks;
 using SSD_LAB1.Models;
 
 namespace SSD_LAB1.Data
 {
     public static class DbInitializer
     {
-        public static async Task<int> SeedUsersAndRoles(
+        public static async Task SeedUsersAndRoles(
             IServiceProvider serviceProvider)
         {
-            // Create the database if it doesn't exist
-            var context =
-                serviceProvider.GetRequiredService<ApplicationDbContext>();
-
-            context.Database.Migrate();
-
             var configuration =
                 serviceProvider.GetRequiredService<IConfiguration>();
 
@@ -38,100 +28,99 @@ namespace SSD_LAB1.Data
             var userManager =
                 serviceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-            // Check if roles already exist and exit if there are
-            if (roleManager.Roles.Any())
-                return 1;
-
-            // Seed roles
-            int result = await SeedRoles(roleManager);
-
-            if (result != 0)
-                return 2;
-
-            // Check if users already exist and exit if there are
-            if (userManager.Users.Any())
-                return 3;
-
-            // Seed users
-            result = await SeedUsers(userManager, seedPassword);
-
-            if (result != 0)
-                return 4;
-
-            return 0;
-        }
-
-        private static async Task<int> SeedRoles(
-            RoleManager<IdentityRole> roleManager)
-        {
-            // Create Supervisor role
-            var result = await roleManager.CreateAsync(
-                new IdentityRole("Supervisor"));
-
-            if (!result.Succeeded)
-                return 1;
-
-            // Create Employee role
-            result = await roleManager.CreateAsync(
-                new IdentityRole("Employee"));
-
-            if (!result.Succeeded)
-                return 2;
-
-            return 0;
-        }
-
-        private static async Task<int> SeedUsers(
-            UserManager<ApplicationUser> userManager,
-            string seedPassword)
-        {
-            // Create Supervisor user
-            var supervisorUser = new ApplicationUser
+            // Create Supervisor role if it does not exist
+            if (!await roleManager.RoleExistsAsync("Supervisor"))
             {
-                UserName = "supervisor@mohawkcollege.ca",
-                Email = "supervisor@mohawkcollege.ca",
-                FirstName = "The",
-                LastName = "Supervisor",
-                EmailConfirmed = true
-            };
+                var result = await roleManager.CreateAsync(
+                    new IdentityRole("Supervisor"));
 
-            var result = await userManager.CreateAsync(
-                supervisorUser, seedPassword);
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not create Supervisor role.");
+                }
+            }
 
-            if (!result.Succeeded)
-                return 1;
-
-            // Assign Supervisor role
-            result = await userManager.AddToRoleAsync(
-                supervisorUser, "Supervisor");
-
-            if (!result.Succeeded)
-                return 2;
-
-            // Create Employee user
-            var employeeUser = new ApplicationUser
+            // Create Employee role if it does not exist
+            if (!await roleManager.RoleExistsAsync("Employee"))
             {
-                UserName = "employee@mohawkcollege.ca",
-                Email = "employee@mohawkcollege.ca",
-                FirstName = "The",
-                LastName = "Employee",
-                EmailConfirmed = true
-            };
+                var result = await roleManager.CreateAsync(
+                    new IdentityRole("Employee"));
 
-            result = await userManager.CreateAsync(
-                employeeUser, seedPassword);
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not create Employee role.");
+                }
+            }
 
-            if (!result.Succeeded)
-                return 3;
+            // Create Supervisor account if it does not exist
+            var supervisorEmail = "supervisor@mohawkcollege.ca";
 
-            // Assign Employee role
-            result = await userManager.AddToRoleAsync(
-                employeeUser, "Employee");
+            var supervisorUser =
+                await userManager.FindByEmailAsync(supervisorEmail);
 
-            if (!result.Succeeded)
-                return 4;
+            if (supervisorUser == null)
+            {
+                supervisorUser = new ApplicationUser
+                {
+                    UserName = supervisorEmail,
+                    Email = supervisorEmail,
+                    FirstName = "The",
+                    LastName = "Supervisor",
+                    EmailConfirmed = true
+                };
 
-            return 0;
+                var result = await userManager.CreateAsync(
+                    supervisorUser, seedPassword);
+
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not create Supervisor account.");
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(
+                supervisorUser, "Supervisor"))
+            {
+                await userManager.AddToRoleAsync(
+                    supervisorUser, "Supervisor");
+            }
+
+            // Create Employee account if it does not exist
+            var employeeEmail = "employee@mohawkcollege.ca";
+
+            var employeeUser =
+                await userManager.FindByEmailAsync(employeeEmail);
+
+            if (employeeUser == null)
+            {
+                employeeUser = new ApplicationUser
+                {
+                    UserName = employeeEmail,
+                    Email = employeeEmail,
+                    FirstName = "The",
+                    LastName = "Employee",
+                    EmailConfirmed = true
+                };
+
+                var result = await userManager.CreateAsync(
+                    employeeUser, seedPassword);
+
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not create Employee account.");
+                }
+            }
+
+            if (!await userManager.IsInRoleAsync(
+                employeeUser, "Employee"))
+            {
+                await userManager.AddToRoleAsync(
+                    employeeUser, "Employee");
+            }
         }
     }
 }
