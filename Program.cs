@@ -11,6 +11,7 @@ namespace SSD_LAB1
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+            builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
             // Get the database connection string from configuration
             var connectionString = builder.Configuration
@@ -24,7 +25,7 @@ namespace SSD_LAB1
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-
+            // Configure ASP.NET Core Identity
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
             {
                 options.SignIn.RequireConfirmedAccount = true;
@@ -32,11 +33,11 @@ namespace SSD_LAB1
                 // Account lockout settings
                 options.Lockout.AllowedForNewUsers = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.DefaultLockoutTimeSpan =
+                    TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationDbContext>();
-
 
             var app = builder.Build();
 
@@ -67,9 +68,19 @@ namespace SSD_LAB1
             app.MapRazorPages()
                 .WithStaticAssets();
 
-            // Initialize roles and users
+            // Initialize roles and users and check database
             using (var scope = app.Services.CreateScope())
             {
+                var db = scope.ServiceProvider
+                    .GetRequiredService<ApplicationDbContext>();
+
+                var connection = db.Database.GetDbConnection();
+
+                Console.WriteLine("========== DATABASE CHECK ==========");
+                Console.WriteLine($"Server: {connection.DataSource}");
+                Console.WriteLine($"Database: {connection.Database}");
+                Console.WriteLine("====================================");
+
                 await DbInitializer.SeedUsersAndRoles(
                     scope.ServiceProvider);
             }

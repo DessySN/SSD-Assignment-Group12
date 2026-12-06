@@ -54,7 +54,7 @@ namespace SSD_LAB1.Data
                 }
             }
 
-            // Create Supervisor account if it does not exist
+            // Create or retrieve Supervisor account
             var supervisorEmail = "supervisor@mohawkcollege.ca";
 
             var supervisorUser =
@@ -81,14 +81,32 @@ namespace SSD_LAB1.Data
                 }
             }
 
+            // Assign Supervisor role
             if (!await userManager.IsInRoleAsync(
                 supervisorUser, "Supervisor"))
             {
-                await userManager.AddToRoleAsync(
+                var result = await userManager.AddToRoleAsync(
                     supervisorUser, "Supervisor");
+
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not assign Supervisor role.");
+                }
             }
 
-            // Create Employee account if it does not exist
+            // Enable account lockout for Supervisor
+            var supervisorLockout =
+                await userManager.SetLockoutEnabledAsync(
+                    supervisorUser, true);
+
+            if (!supervisorLockout.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Could not enable Supervisor account lockout.");
+            }
+
+            // Create or retrieve Employee account
             var employeeEmail = "employee@mohawkcollege.ca";
 
             var employeeUser =
@@ -115,11 +133,29 @@ namespace SSD_LAB1.Data
                 }
             }
 
+            // Assign Employee role
             if (!await userManager.IsInRoleAsync(
                 employeeUser, "Employee"))
             {
-                await userManager.AddToRoleAsync(
+                var result = await userManager.AddToRoleAsync(
                     employeeUser, "Employee");
+
+                if (!result.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        "Could not assign Employee role.");
+                }
+            }
+
+            // Enable account lockout for Employee
+            var employeeLockout =
+                await userManager.SetLockoutEnabledAsync(
+                    employeeUser, true);
+
+            if (!employeeLockout.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    "Could not enable Employee account lockout.");
             }
         }
     }
