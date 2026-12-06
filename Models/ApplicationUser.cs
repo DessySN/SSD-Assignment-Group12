@@ -16,7 +16,6 @@ namespace SSD_LAB1.Models
         [Display(Name = "Last Name")]
         public required string LastName { get; set; }
 
-        [Required]
         [StringLength(100)]
         public required string City { get; set; }
     }

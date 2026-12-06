@@ -68,6 +68,7 @@ namespace SSD_LAB1.Data
                     Email = supervisorEmail,
                     FirstName = "The",
                     LastName = "Supervisor",
+                    City = "Welland",
                     EmailConfirmed = true
                 };
 
@@ -120,6 +121,7 @@ namespace SSD_LAB1.Data
                     Email = employeeEmail,
                     FirstName = "The",
                     LastName = "Employee",
+                    City = "Welland",
                     EmailConfirmed = true
                 };
 
