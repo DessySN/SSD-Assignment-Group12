@@ -1,6 +1,3 @@
-// I, Laila Davis Webb, student number 000936641, certify that this material is my
-// original work. No other person's work has been used without due
-// acknowledgement and I have not made my work available to anyone else.
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -18,13 +15,13 @@ public class CompaniesController : Controller
         _context = context;
     }
 
-    // GET: COMPANYS
-    public async Task<IActionResult> Index()    
+    // GET: Companies
+    public async Task<IActionResult> Index()
     {
         return View(await _context.Companies.ToListAsync());
     }
 
-    // GET: COMPANYS/Details/5
+    // GET: Companies/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -34,6 +31,7 @@ public class CompaniesController : Controller
 
         var company = await _context.Companies
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (company == null)
         {
             return NotFound();
@@ -42,31 +40,32 @@ public class CompaniesController : Controller
         return View(company);
     }
 
-    // GET: COMPANYS/Create
+    // GET: Companies/Create
     [Authorize(Roles = "Supervisor")]
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: COMPANYS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Companies/Create
     [Authorize(Roles = "Supervisor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,YearsInBusiness,Website,Province")] Company company)
+    public async Task<IActionResult> Create(
+        [Bind("Name,YearsInBusiness,Website,Province")] Company company)
     {
         if (ModelState.IsValid)
         {
-            _context.Add(company);
+            _context.Companies.Add(company);
             await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
+
         return View(company);
     }
 
-    // GET: COMPANYS/Edit/5
+    // GET: Companies/Edit/5
     [Authorize(Roles = "Supervisor")]
     public async Task<IActionResult> Edit(int? id)
     {
@@ -76,51 +75,51 @@ public class CompaniesController : Controller
         }
 
         var company = await _context.Companies.FindAsync(id);
+
         if (company == null)
         {
             return NotFound();
         }
+
         return View(company);
     }
 
-    // POST: COMPANYS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Companies/Edit/5
     [Authorize(Roles = "Supervisor")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,YearsInBusiness,Website,Province")] Company company)
+    public async Task<IActionResult> Edit(
+        int? id,
+        [Bind("Name,YearsInBusiness,Website,Province")] Company submittedCompany)
     {
-        if (id != company.Id)
+        if (id == null)
+        {
+            return NotFound();
+        }
+
+        var company = await _context.Companies.FindAsync(id);
+
+        if (company == null)
         {
             return NotFound();
         }
 
         if (ModelState.IsValid)
         {
-            try
-            {
-                _context.Update(company);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!CompanyExists(company.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+            company.Name = submittedCompany.Name;
+            company.YearsInBusiness = submittedCompany.YearsInBusiness;
+            company.Website = submittedCompany.Website;
+            company.Province = submittedCompany.Province;
+
+            await _context.SaveChangesAsync();
+
             return RedirectToAction(nameof(Index));
         }
-        return View(company);
+
+        return View(submittedCompany);
     }
 
-
-    // GET: COMPANYS/Delete/5
+    // GET: Companies/Delete/5
     [Authorize(Roles = "Supervisor")]
     public async Task<IActionResult> Delete(int? id)
     {
@@ -131,6 +130,7 @@ public class CompaniesController : Controller
 
         var company = await _context.Companies
             .FirstOrDefaultAsync(m => m.Id == id);
+
         if (company == null)
         {
             return NotFound();
@@ -139,24 +139,27 @@ public class CompaniesController : Controller
         return View(company);
     }
 
-    // POST: COMPANYS/Delete/5
+    // POST: Companies/Delete/5
     [Authorize(Roles = "Supervisor")]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
-        var company = await _context.Companies.FindAsync(id);
-        if (company != null)
+        if (id == null)
         {
-            _context.Companies.Remove(company);
+            return NotFound();
         }
 
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
-    }
+        var company = await _context.Companies.FindAsync(id);
 
-    private bool CompanyExists(int? id)
-    {
-        return _context.Companies.Any(e => e.Id == id);
+        if (company == null)
+        {
+            return NotFound();
+        }
+
+        _context.Companies.Remove(company);
+        await _context.SaveChangesAsync();
+
+        return RedirectToAction(nameof(Index));
     }
 }
