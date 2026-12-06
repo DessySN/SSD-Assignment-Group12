@@ -8,6 +8,7 @@ namespace SSD_LAB1.Models
         public int Id { get; set; }
 
         [Required]
+        [StringLength(100)]
         public required string Name { get; set; }
 
         [Required]
@@ -16,8 +17,10 @@ namespace SSD_LAB1.Models
 
         [Required]
         [Url]
+        [StringLength(2048)]
         public required string Website { get; set; }
 
+        [StringLength(50)]
         public string? Province { get; set; }
     }
 }
