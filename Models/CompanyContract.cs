@@ -31,6 +31,7 @@ namespace SSD_LAB1.Models
         [StringLength(20)]
         public string Status { get; set; } = "Active";
 
+        [Range(1, int.MaxValue)]
         [Display(Name = "Company")]
         public int CompanyId { get; set; }
 

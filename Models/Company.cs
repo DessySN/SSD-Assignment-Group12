@@ -12,6 +12,7 @@ namespace SSD_LAB1.Models
         public required string Name { get; set; }
 
         [Required]
+        [Range(0, 200)]
         [Display(Name = "Years In Business")]
         public int YearsInBusiness { get; set; }
 

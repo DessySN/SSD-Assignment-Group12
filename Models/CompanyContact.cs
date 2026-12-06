@@ -10,6 +10,7 @@ namespace SSD_LAB1.Models
     {
         public int Id { get; set; }
 
+
         [Required]
         [StringLength(50)]
         [Display(Name = "First Name")]
@@ -35,6 +36,7 @@ namespace SSD_LAB1.Models
         [Display(Name = "Phone Number")]
         public string? PhoneNumber { get; set; }
 
+        [Range(1, int.MaxValue)]
         [Display(Name = "Company")]
         public int CompanyId { get; set; }
 
