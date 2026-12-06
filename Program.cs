@@ -28,7 +28,7 @@ namespace SSD_LAB1
             // Configure ASP.NET Core Identity
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
             {
-                options.SignIn.RequireConfirmedAccount = true;
+                options.SignIn.RequireConfirmedAccount = false;
 
                 // Account lockout settings
                 options.Lockout.AllowedForNewUsers = true;
