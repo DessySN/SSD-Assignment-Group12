@@ -32,6 +32,12 @@ namespace SSD_LAB1
 
             builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+            // Configure antiforgery cookie security
+            builder.Services.AddAntiforgery(options =>
+            {
+                options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            });
+
             // Configure ASP.NET Core Identity
             builder.Services.AddDefaultIdentity<ApplicationUser>(options =>
             {

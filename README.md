@@ -8,8 +8,8 @@ The application provides a company management system where users with different 
 
 ## Repository and Live Website
 
-- **Live Azure Website:** https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/
-- **GitHub Repository:** https://github.com/DessySN/SSD-Assignment-Group12
+- **Live Azure Website:** [https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/](https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/)
+- **GitHub Repository:** [https://github.com/DessySN/SSD-Assignment-Group12](https://github.com/DessySN/SSD-Assignment-Group12)
 
 ## Technologies Used
 
@@ -19,20 +19,22 @@ The application provides a company management system where users with different 
 - Entity Framework Core
 - Microsoft SQL Server
 - ASP.NET Core Identity
-- HTML, CSS and JavaScript
+- HTML, CSS, and JavaScript
 - Microsoft Azure App Service
 
 ## User Roles
 
-The application uses role-based authorization with two main roles:
+The application uses role-based authorization with two main roles.
 
-**Supervisor**
+### Supervisor
+
 - Manage companies.
 - Manage company contacts.
 - Manage company contracts.
 - Access administrative functions.
 
-**Employee**
+### Employee
+
 - View company information.
 - View company contacts and contracts.
 - Access authorized application features.
@@ -62,7 +64,7 @@ To run the project locally, you will need:
 
 ### 1. Clone the Repository
 
-Clone the repository using Git:
+Clone the project using Git:
 
 ```bash
 git clone https://github.com/DessySN/SSD-Assignment-Group12.git
@@ -72,9 +74,8 @@ Open the downloaded repository folder.
 
 ### 2. Open the Solution
 
-Open `SSD_LAB1.slnx` using Visual Studio.
-
-Set `SSD_LAB1` as the startup project.
+1. Open `SSD_LAB1.slnx` using Visual Studio.
+2. Set `SSD_LAB1` as the startup project.
 
 ### 3. Configure User Secrets
 
@@ -98,7 +99,17 @@ Replace `YourStrongPasswordHere` with a strong password of your choice.
 
 The application uses SQL Server LocalDB for local development.
 
-Ensure that your database connection string is configured correctly in your local application configuration or User Secrets.
+Ensure that your database connection string is configured correctly.
+
+The connection string name used by the application is `DefaultConnection`.
+
+For a local SQL Server LocalDB installation, the connection string can be configured using User Secrets:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=SSD_LAB1;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True"
+```
+
+If your local database uses a different configuration, update the connection string accordingly.
 
 ### 5. Apply Database Migrations
 
@@ -112,14 +123,42 @@ Update-Database
 
 This applies the existing Entity Framework Core migrations to your local database.
 
-### 6. Run the Application
+### 6. Local HTTPS Development Setup
+
+The application is configured to use HTTPS during local development.
+
+#### Running the Application
+
+1. Open the solution in Visual Studio.
+2. Select the `https` launch profile from the Visual Studio toolbar.
+3. Click the Start button to run the application.
+4. If Visual Studio prompts you to trust the ASP.NET Core HTTPS development certificate, select **Yes** or **Trust**.
+
+The application will run locally at:
+
+`https://localhost:7008`
+
+#### If the HTTPS Certificate Is Not Trusted
+
+If the certificate prompt does not appear or the certificate is not trusted, open a terminal and run:
+
+```powershell
+dotnet dev-certs https --trust
+```
+
+Follow the Windows certificate trust prompt and restart the application.
+
+**Note:** The ASP.NET Core development certificate is intended for local development. The deployed Azure application uses its own HTTPS configuration.
+
+### 7. Run the Application
 
 In Visual Studio:
 
 1. Build the solution.
 2. Set `SSD_LAB1` as the startup project.
-3. Press **F5** or select **Start**.
-4. The application should open in your browser.
+3. Select the `https` launch profile.
+4. Press **F5** or select **Start**.
+5. The application should open in your browser.
 
 ## Seeded User Accounts
 
@@ -136,31 +175,34 @@ The password for these accounts is configured through the `SeedUsers:Password` U
 
 ## Security Features
 
-The application includes:
+The application includes the following security measures:
 
 - ASP.NET Core Identity password hashing.
 - Role-based authorization.
 - Anti-forgery token validation.
+- Antiforgery cookies configured to require HTTPS.
 - Model validation and input length restrictions.
 - Account lockout after repeated failed login attempts.
 - HTTPS redirection.
-- Secure authentication cookie configuration.
+- Security response headers.
 - Protection against common overposting issues.
+- Server-side application logging.
 
 ## Deployment
 
 The application is hosted using Microsoft Azure App Service.
 
-Live application:
+**Live application:**
 
-https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/
+[https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/](https://ssd-grouplab-bsajcja7exddewbs.swedencentral-01.azurewebsites.net/)
 
 ## Group Information
 
-**Project:** SSD_LAB1  
-**Course:** Secure Software Development – COMP-10203  
-**College:** Mohawk College  
-**Group:** 12
+- **Project:** SSD_LAB1
+- **Course:** Secure Software Development – COMP-10203
+- **College:** Mohawk College
+- **Group:** 12
 
-**Source Code:**  
-https://github.com/DessySN/SSD-Assignment-Group12
+**Source Code:**
+
+[https://github.com/DessySN/SSD-Assignment-Group12](https://github.com/DessySN/SSD-Assignment-Group12)
