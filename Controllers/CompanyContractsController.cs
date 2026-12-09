@@ -1,19 +1,24 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SSD_LAB1.Models;
-using SSD_LAB1.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Logging;
+using SSD_LAB1.Models;
+using SSD_LAB1.Data;
 
 [Authorize(Roles = "Supervisor,Employee")]
 public class CompanyContractsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<CompanyContractsController> _logger;
 
-    public CompanyContractsController(ApplicationDbContext context)
+    public CompanyContractsController(
+        ApplicationDbContext context,
+        ILogger<CompanyContractsController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // GET: COMPANYCONTRACTS
@@ -62,11 +67,32 @@ public class CompanyContractsController : Controller
     {
         if (ModelState.IsValid)
         {
-            _context.Add(companycontract);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Add(companycontract);
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company contract created successfully. Contract ID: {ContractId}. User: {User}",
+                    companycontract.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error creating company contract. User: {User}",
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company contract creation failed because the submitted model was invalid. User: {User}",
+            User.Identity?.Name);
 
         PopulateCompanies(companycontract.CompanyId);
         return View(companycontract);
@@ -115,17 +141,40 @@ public class CompanyContractsController : Controller
 
         if (ModelState.IsValid)
         {
-            companycontract.ContractNumber = submittedContract.ContractNumber;
-            companycontract.StartDate = submittedContract.StartDate;
-            companycontract.EndDate = submittedContract.EndDate;
-            companycontract.ContractValue = submittedContract.ContractValue;
-            companycontract.Status = submittedContract.Status;
-            companycontract.CompanyId = submittedContract.CompanyId;
+            try
+            {
+                companycontract.ContractNumber = submittedContract.ContractNumber;
+                companycontract.StartDate = submittedContract.StartDate;
+                companycontract.EndDate = submittedContract.EndDate;
+                companycontract.ContractValue = submittedContract.ContractValue;
+                companycontract.Status = submittedContract.Status;
+                companycontract.CompanyId = submittedContract.CompanyId;
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company contract updated successfully. Contract ID: {ContractId}. User: {User}",
+                    companycontract.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error updating company contract ID: {ContractId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company contract update failed because the submitted model was invalid. Contract ID: {ContractId}. User: {User}",
+            id,
+            User.Identity?.Name);
 
         PopulateCompanies(submittedContract.CompanyId);
         return View(submittedContract);
@@ -161,8 +210,26 @@ public class CompanyContractsController : Controller
 
         if (companycontract != null)
         {
-            _context.CompanyContracts.Remove(companycontract);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.CompanyContracts.Remove(companycontract);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Company contract deleted successfully. Contract ID: {ContractId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error deleting company contract ID: {ContractId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
 
         return RedirectToAction(nameof(Index));

@@ -1,7 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using SSD_LAB1.Data;
 using SSD_LAB1.Models;
 
@@ -11,13 +13,16 @@ namespace SSD_LAB1.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly ILogger<MessageBoardController> _logger;
 
         public MessageBoardController(
             ApplicationDbContext context,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            ILogger<MessageBoardController> logger)
         {
             _context = context;
             _userManager = userManager;
+            _logger = logger;
         }
 
         // Anyone can view the message board.
@@ -45,6 +50,10 @@ namespace SSD_LAB1.Controllers
 
             if (!ModelState.IsValid)
             {
+                _logger.LogWarning(
+                    "Message submission failed because the submitted model was invalid. User: {User}",
+                    User.Identity?.Name);
+
                 model.Messages = await LoadMessages();
                 return View("Index", model);
             }
@@ -53,6 +62,9 @@ namespace SSD_LAB1.Controllers
 
             if (user == null)
             {
+                _logger.LogWarning(
+                    "Message submission failed because the authenticated user could not be found.");
+
                 return Challenge();
             }
 
@@ -60,6 +72,10 @@ namespace SSD_LAB1.Controllers
 
             if (string.IsNullOrWhiteSpace(content))
             {
+                _logger.LogWarning(
+                    "Message submission failed because the message was empty. User: {User}",
+                    User.Identity?.Name);
+
                 ModelState.AddModelError(
                     "NewMessage.Content",
                     "Please enter a message.");
@@ -75,10 +91,27 @@ namespace SSD_LAB1.Controllers
                 ApplicationUserId = user.Id
             };
 
-            _context.Messages.Add(message);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Messages.Add(message);
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Message posted successfully. Message ID: {MessageId}. User: {User}",
+                    message.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error posting a message. User: {User}",
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
 
         private async Task<List<Message>> LoadMessages()

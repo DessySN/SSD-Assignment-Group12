@@ -1,19 +1,24 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using SSD_LAB1.Models;
-using SSD_LAB1.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Logging;
+using SSD_LAB1.Models;
+using SSD_LAB1.Data;
 
 [Authorize(Roles = "Supervisor,Employee")]
 public class CompanyContactsController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<CompanyContactsController> _logger;
 
-    public CompanyContactsController(ApplicationDbContext context)
+    public CompanyContactsController(
+        ApplicationDbContext context,
+        ILogger<CompanyContactsController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // GET: COMPANYCONTACTS
@@ -62,11 +67,32 @@ public class CompanyContactsController : Controller
     {
         if (ModelState.IsValid)
         {
-            _context.Add(companycontact);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Add(companycontact);
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company contact created successfully. Contact ID: {ContactId}. User: {User}",
+                    companycontact.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error creating company contact. User: {User}",
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company contact creation failed because the submitted model was invalid. User: {User}",
+            User.Identity?.Name);
 
         PopulateCompanies(companycontact.CompanyId);
         return View(companycontact);
@@ -115,17 +141,40 @@ public class CompanyContactsController : Controller
 
         if (ModelState.IsValid)
         {
-            companycontact.FirstName = submittedContact.FirstName;
-            companycontact.LastName = submittedContact.LastName;
-            companycontact.JobTitle = submittedContact.JobTitle;
-            companycontact.Email = submittedContact.Email;
-            companycontact.PhoneNumber = submittedContact.PhoneNumber;
-            companycontact.CompanyId = submittedContact.CompanyId;
+            try
+            {
+                companycontact.FirstName = submittedContact.FirstName;
+                companycontact.LastName = submittedContact.LastName;
+                companycontact.JobTitle = submittedContact.JobTitle;
+                companycontact.Email = submittedContact.Email;
+                companycontact.PhoneNumber = submittedContact.PhoneNumber;
+                companycontact.CompanyId = submittedContact.CompanyId;
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company contact updated successfully. Contact ID: {ContactId}. User: {User}",
+                    companycontact.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error updating company contact ID: {ContactId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company contact update failed because the submitted model was invalid. Contact ID: {ContactId}. User: {User}",
+            id,
+            User.Identity?.Name);
 
         PopulateCompanies(submittedContact.CompanyId);
         return View(submittedContact);
@@ -162,8 +211,26 @@ public class CompanyContactsController : Controller
 
         if (companycontact != null)
         {
-            _context.CompanyContacts.Remove(companycontact);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.CompanyContacts.Remove(companycontact);
+                await _context.SaveChangesAsync();
+
+                _logger.LogInformation(
+                    "Company contact deleted successfully. Contact ID: {ContactId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error deleting company contact ID: {ContactId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
 
         return RedirectToAction(nameof(Index));

@@ -1,18 +1,23 @@
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.Extensions.Logging;
 using SSD_LAB1.Models;
 using SSD_LAB1.Data;
-using Microsoft.AspNetCore.Authorization;
 
 [Authorize(Roles = "Supervisor,Employee")]
 public class CompaniesController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<CompaniesController> _logger;
 
-    public CompaniesController(ApplicationDbContext context)
+    public CompaniesController(
+        ApplicationDbContext context,
+        ILogger<CompaniesController> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     // GET: Companies
@@ -56,11 +61,32 @@ public class CompaniesController : Controller
     {
         if (ModelState.IsValid)
         {
-            _context.Companies.Add(company);
-            await _context.SaveChangesAsync();
+            try
+            {
+                _context.Companies.Add(company);
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company created successfully. Company ID: {CompanyId}. User: {User}",
+                    company.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error creating a company. User: {User}",
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company creation failed because the submitted model was invalid. User: {User}",
+            User.Identity?.Name);
 
         return View(company);
     }
@@ -106,15 +132,38 @@ public class CompaniesController : Controller
 
         if (ModelState.IsValid)
         {
-            company.Name = submittedCompany.Name;
-            company.YearsInBusiness = submittedCompany.YearsInBusiness;
-            company.Website = submittedCompany.Website;
-            company.Province = submittedCompany.Province;
+            try
+            {
+                company.Name = submittedCompany.Name;
+                company.YearsInBusiness = submittedCompany.YearsInBusiness;
+                company.Website = submittedCompany.Website;
+                company.Province = submittedCompany.Province;
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
-            return RedirectToAction(nameof(Index));
+                _logger.LogInformation(
+                    "Company updated successfully. Company ID: {CompanyId}. User: {User}",
+                    company.Id,
+                    User.Identity?.Name);
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error updating company ID: {CompanyId}. User: {User}",
+                    id,
+                    User.Identity?.Name);
+
+                throw;
+            }
         }
+
+        _logger.LogWarning(
+            "Company update failed because the submitted model was invalid. Company ID: {CompanyId}. User: {User}",
+            id,
+            User.Identity?.Name);
 
         return View(submittedCompany);
     }
@@ -157,9 +206,27 @@ public class CompaniesController : Controller
             return NotFound();
         }
 
-        _context.Companies.Remove(company);
-        await _context.SaveChangesAsync();
+        try
+        {
+            _context.Companies.Remove(company);
+            await _context.SaveChangesAsync();
 
-        return RedirectToAction(nameof(Index));
+            _logger.LogInformation(
+                "Company deleted successfully. Company ID: {CompanyId}. User: {User}",
+                id,
+                User.Identity?.Name);
+
+            return RedirectToAction(nameof(Index));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Error deleting company ID: {CompanyId}. User: {User}",
+                id,
+                User.Identity?.Name);
+
+            throw;
+        }
     }
 }
