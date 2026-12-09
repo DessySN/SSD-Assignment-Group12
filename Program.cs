@@ -59,6 +59,33 @@ namespace SSD_LAB1
                 app.UseHsts();
             }
 
+            // Add HTTP security response headers
+            app.Use(async (context, next) =>
+            {
+                context.Response.OnStarting(() =>
+                {
+                    context.Response.Headers["Content-Security-Policy"] =
+                        "default-src 'self'; object-src 'none'; " +
+                        "frame-ancestors 'self'; base-uri 'self'";
+
+                    context.Response.Headers["X-Frame-Options"] =
+                        "SAMEORIGIN";
+
+                    context.Response.Headers["X-Content-Type-Options"] =
+                        "nosniff";
+
+                    // Disable the obsolete browser XSS filter
+                    context.Response.Headers["X-XSS-Protection"] = "0";
+
+                    context.Response.Headers["Cache-Control"] =
+                        "no-store";
+
+                    return Task.CompletedTask;
+                });
+
+                await next();
+            });
+
             app.UseHttpsRedirection();
             app.UseRouting();
 
