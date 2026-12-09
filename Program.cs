@@ -11,6 +11,13 @@ namespace SSD_LAB1
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
+
+            // Hide the Kestrel server header
+            builder.WebHost.ConfigureKestrel(options =>
+            {
+                options.AddServerHeader = false;
+            });
+
             builder.Logging.SetMinimumLevel(LogLevel.Debug);
 
             // Get the database connection string from configuration
